@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CALENDAR_CHOICES, CALENDAR_LABELS, fromCalendarChoice, toCalendarChoice, type CalendarChoice } from '@/lib/saju/calendar';
 import { createReading } from '@/services/saju/actions';
 import { Link } from '@/i18n/routing';
 import { REPORT_STAR_COST } from '@/lib/monthly-saju/star-deduction';
@@ -35,6 +36,7 @@ interface PreviousBirthInfo {
   birthDay: number;
   birthHour: number | null;
   isLunar: boolean;
+  isLeapMonth: boolean;
   birthCity?: string;
 }
 
@@ -68,7 +70,7 @@ export default function SajuReportClient({
   const [birthMonth, setBirthMonth] = useState('');
   const [birthDay, setBirthDay] = useState('');
   const [birthTime, setBirthTime] = useState('unknown');
-  const [calendar, setCalendar] = useState<'solar' | 'lunar'>('solar');
+  const [calendar, setCalendar] = useState<CalendarChoice>('solar');
   const [usedMyInfo, setUsedMyInfo] = useState(false);
 
   const fillMyInfo = () => {
@@ -79,7 +81,7 @@ export default function SajuReportClient({
     setBirthMonth(previousBirthInfo.birthMonth.toString());
     setBirthDay(previousBirthInfo.birthDay.toString());
     setBirthTime(previousBirthInfo.birthHour != null ? (HOUR_TO_SIJI[previousBirthInfo.birthHour] ?? 'unknown') : 'unknown');
-    setCalendar(previousBirthInfo.isLunar ? 'lunar' : 'solar');
+    setCalendar(toCalendarChoice(previousBirthInfo.isLunar, previousBirthInfo.isLeapMonth));
     setUsedMyInfo(true);
   };
 
@@ -104,8 +106,7 @@ export default function SajuReportClient({
         birthDay: Number(birthDay),
         birthHour: SIJI_TO_HOUR[birthTime] ?? null,
         birthMinute: 0,
-        isLunar: calendar === 'lunar',
-        isLeapMonth: false,
+        ...fromCalendarChoice(calendar),
         concerns: ['career', 'love', 'wealth'],
       });
 
@@ -330,8 +331,8 @@ export default function SajuReportClient({
           {/* 달력 */}
           <div>
             <label className="text-xs font-semibold text-gray-400 mb-1.5 block">달력</label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['solar', 'lunar'] as const).map((c) => (
+            <div className="grid grid-cols-3 gap-2">
+              {CALENDAR_CHOICES.map((c) => (
                 <button key={c} type="button" onClick={() => setCalendar(c)}
                   className={`py-3 rounded-xl border text-sm font-medium transition-all ${
                     calendar === c
@@ -339,7 +340,7 @@ export default function SajuReportClient({
                       : 'border-[#2a2a3a] text-gray-400 hover:border-[#3a3a4a]'
                   }`}
                 >
-                  {c === 'solar' ? '양력' : '음력'}
+                  {CALENDAR_LABELS[c]}
                 </button>
               ))}
             </div>

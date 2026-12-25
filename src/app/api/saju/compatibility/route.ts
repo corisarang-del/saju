@@ -3,10 +3,10 @@ import { createClient } from '@/utils/supabase/server';
 import { analyzeSaju } from '@/lib/saju/calculator';
 import { generateCompatibility } from '@/lib/saju/ai/analyzer';
 import { safeJson } from '@/lib/http/safe-json';
-import type { FourPillarsDetail } from 'manseryeok';
 import type {
   FiveElementDistribution,
   Gender,
+  SajuPillars,
 } from '@/types/saju';
 
 export async function POST(req: NextRequest) {
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       year: compat.partner_birth_year,
       month: compat.partner_birth_month,
       day: compat.partner_birth_day,
-      hour: compat.partner_birth_hour ?? undefined,
+      hour: compat.partner_birth_hour ?? null,
       minute: compat.partner_birth_minute,
       isLunar: compat.partner_is_lunar,
       isLeapMonth: compat.partner_is_leap_month,
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
       person1: {
         name: reading.name,
         gender: reading.gender as Gender,
-        pillars: reading.four_pillars as unknown as FourPillarsDetail,
+        pillars: reading.four_pillars as SajuPillars,
         elements: reading.five_elements as FiveElementDistribution,
       },
       person2: {
@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
     const { error: updateError } = await supabase
       .from('saju_compatibilities')
       .update({
-        partner_four_pillars: partnerSaju.pillars.toObject(),
+        partner_four_pillars: partnerSaju.pillars,
         partner_five_elements: partnerSaju.elements,
         analysis: analysis as unknown as Record<string, unknown>,
         status: 'completed',

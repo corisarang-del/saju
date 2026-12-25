@@ -56,7 +56,7 @@ export default async function ChatPage({ params, searchParams }: ChatPageProps) 
     // 기존 사주정보 참고용으로 가져오기
     const { data: anyReading } = await supabase
       .from("saju_readings")
-      .select("name, gender, birth_year, birth_month, birth_day, birth_hour, is_lunar, birth_city")
+      .select("name, gender, birth_year, birth_month, birth_day, birth_hour, is_lunar, is_leap_month, birth_city")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -71,6 +71,7 @@ export default async function ChatPage({ params, searchParams }: ChatPageProps) 
           birthDay: anyReading.birth_day as number,
           birthHour: anyReading.birth_hour as number | null,
           isLunar: anyReading.is_lunar as boolean,
+          isLeapMonth: anyReading.is_leap_month as boolean,
           birthCity: (anyReading.birth_city as string) ?? undefined,
         }
       : undefined;
@@ -125,6 +126,7 @@ export default async function ChatPage({ params, searchParams }: ChatPageProps) 
       birthDay: typedReading.birth_day,
       birthHour: typedReading.birth_hour,
       isLunar: typedReading.is_lunar,
+      isLeapMonth: typedReading.is_leap_month,
       birthCity: typedReading.birth_city ?? undefined,
     };
 
@@ -148,7 +150,7 @@ export default async function ChatPage({ params, searchParams }: ChatPageProps) 
   // 이 캐릭터용 reading은 없지만, 다른 캐릭터로 입력한 사주정보가 있을 수 있음
   const { data: anyReading } = await supabase
     .from("saju_readings")
-    .select("name, gender, birth_year, birth_month, birth_day, birth_hour, is_lunar, birth_city")
+    .select("name, gender, birth_year, birth_month, birth_day, birth_hour, is_lunar, is_leap_month, birth_city")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -163,6 +165,7 @@ export default async function ChatPage({ params, searchParams }: ChatPageProps) 
         birthDay: anyReading.birth_day as number,
         birthHour: anyReading.birth_hour as number | null,
         isLunar: anyReading.is_lunar as boolean,
+        isLeapMonth: anyReading.is_leap_month as boolean,
         birthCity: (anyReading.birth_city as string) ?? undefined,
       }
     : undefined;

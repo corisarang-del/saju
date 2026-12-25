@@ -11,6 +11,7 @@ import BirthDateForm, {
 import ConcernSelector from "@/components/saju/input/ConcernSelector";
 import AnalysisLoading from "@/components/saju/input/AnalysisLoading";
 import { createReading } from "@/services/saju/actions";
+import { CALENDAR_CHOICES, fromCalendarChoice } from "@/lib/saju/calendar";
 import { trackClientEvent } from "@/lib/analytics/client";
 import type { ConcernType } from "@/types/saju";
 
@@ -55,7 +56,7 @@ function getInitialFormData(
     day,
     time: hour || "unknown",
     gender: gender as "male" | "female",
-    calendar: (calendar as "solar" | "lunar") || "solar",
+    calendar: CALENDAR_CHOICES.find((choice) => choice === calendar) ?? "solar",
   };
 }
 
@@ -117,8 +118,7 @@ export default function ReadingPage() {
         birthDay: Number(formData.day),
         birthHour,
         birthMinute: 0,
-        isLunar: formData.calendar === "lunar",
-        isLeapMonth: false,
+        ...fromCalendarChoice(formData.calendar),
         concerns: concerns as ConcernType[],
       });
 

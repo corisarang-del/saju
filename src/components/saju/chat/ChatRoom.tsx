@@ -339,7 +339,7 @@ export default function ChatRoom({
         birthHour: previousBirthInfo.birthHour,
         birthMinute: 0,
         isLunar: previousBirthInfo.isLunar,
-        isLeapMonth: false,
+        isLeapMonth: previousBirthInfo.isLeapMonth,
         concerns: ['other'],
       });
       if (error || !data) return;

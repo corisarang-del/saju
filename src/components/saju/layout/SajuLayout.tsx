@@ -14,6 +14,7 @@ interface SajuLayoutProps {
     birthDay: number;
     birthHour: number | null;
     isLunar: boolean;
+    isLeapMonth: boolean;
     birthCity?: string;
   };
 }

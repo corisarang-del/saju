@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import type { CharacterType } from '@/lib/saju/characters';
+import { CALENDAR_CHOICES, CALENDAR_LABELS, fromCalendarChoice, toCalendarChoice, type CalendarChoice } from '@/lib/saju/calendar';
 import { createReading, createCompatibility, updateReadingBirthInfo } from '@/services/saju/actions';
 import { updateReadingMeta } from '@/services/saju/chat-actions';
 
@@ -42,6 +43,7 @@ export interface BirthInfoData {
   birthDay: number;
   birthHour: number | null;
   isLunar: boolean;
+  isLeapMonth: boolean;
   birthCity?: string;
 }
 
@@ -67,7 +69,7 @@ export default function BirthInfoCard({ characterId, onComplete, editMode, readi
   const [day, setDay] = useState(initialData?.birthDay?.toString() ?? '');
   const [time, setTime] = useState(initialData?.birthHour != null ? (HOUR_TO_SIJI[initialData.birthHour] ?? 'unknown') : 'unknown');
   const [gender, setGender] = useState<'male' | 'female' | ''>(initialData?.gender ?? '');
-  const [calendar, setCalendar] = useState<'solar' | 'lunar'>(initialData?.isLunar ? 'lunar' : 'solar');
+  const [calendar, setCalendar] = useState<CalendarChoice>(toCalendarChoice(initialData?.isLunar, initialData?.isLeapMonth));
   const [birthCity, setBirthCity] = useState(initialData?.birthCity ?? '서울');
 
   // 상대방 정보 (궁합용)
@@ -77,7 +79,7 @@ export default function BirthInfoCard({ characterId, onComplete, editMode, readi
   const [partnerDay, setPartnerDay] = useState('');
   const [partnerTime, setPartnerTime] = useState('unknown');
   const [partnerGender, setPartnerGender] = useState<'male' | 'female' | ''>('');
-  const [partnerCalendar, setPartnerCalendar] = useState<'solar' | 'lunar'>('solar');
+  const [partnerCalendar, setPartnerCalendar] = useState<CalendarChoice>('solar');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export default function BirthInfoCard({ characterId, onComplete, editMode, readi
           birthMonth: Number(month),
           birthDay: Number(day),
           birthHour,
-          isLunar: calendar === 'lunar',
+          ...fromCalendarChoice(calendar),
           birthCity,
         });
 
@@ -135,8 +137,7 @@ export default function BirthInfoCard({ characterId, onComplete, editMode, readi
         birthDay: Number(day),
         birthHour,
         birthMinute: 0,
-        isLunar: calendar === 'lunar',
-        isLeapMonth: false,
+        ...fromCalendarChoice(calendar),
         concerns: ['other'],
       });
 
@@ -184,8 +185,8 @@ export default function BirthInfoCard({ characterId, onComplete, editMode, readi
         partnerBirthDay: Number(partnerDay),
         partnerBirthHour: partnerBirthHour,
         partnerBirthMinute: 0,
-        partnerIsLunar: partnerCalendar === 'lunar',
-        partnerIsLeapMonth: false,
+        partnerIsLunar: partnerCalendar !== 'solar',
+        partnerIsLeapMonth: partnerCalendar === 'leap',
       });
 
       if (compatError) {
@@ -275,15 +276,15 @@ export default function BirthInfoCard({ characterId, onComplete, editMode, readi
 
           <div>
             <label className="text-xs font-semibold text-gray-300 mb-1 block">달력</label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['solar', 'lunar'] as const).map((c) => (
+            <div className="grid grid-cols-3 gap-2">
+              {CALENDAR_CHOICES.map((c) => (
                 <button key={c} type="button" aria-pressed={partnerCalendar === c} onClick={() => setPartnerCalendar(c)}
                   className={`py-2.5 rounded-xl border text-sm font-medium transition-all ${
                     partnerCalendar === c
                       ? 'border-purple-500 bg-purple-500/10 text-purple-300'
                       : 'border-[#2a2a3a] text-gray-300 hover:border-[#3a3a4a]'
                   }`}>
-                  {c === 'solar' ? '양력' : '음력'}
+                  {CALENDAR_LABELS[c]}
                 </button>
               ))}
             </div>
@@ -377,15 +378,15 @@ export default function BirthInfoCard({ characterId, onComplete, editMode, readi
 
         <div>
           <label className="text-xs font-semibold text-gray-300 mb-1 block">달력</label>
-          <div className="grid grid-cols-2 gap-2">
-            {(['solar', 'lunar'] as const).map((c) => (
+          <div className="grid grid-cols-3 gap-2">
+            {CALENDAR_CHOICES.map((c) => (
               <button key={c} type="button" aria-pressed={calendar === c} onClick={() => setCalendar(c)}
                 className={`py-2.5 rounded-xl border text-sm font-medium transition-all ${
                   calendar === c
                     ? 'border-purple-500 bg-purple-500/10 text-purple-300'
                     : 'border-[#2a2a3a] text-gray-300 hover:border-[#3a3a4a]'
                 }`}>
-                {c === 'solar' ? '양력' : '음력'}
+                {CALENDAR_LABELS[c]}
               </button>
             ))}
           </div>

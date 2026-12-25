@@ -3,6 +3,7 @@
  * 사주팔자 + 자미두수 + 서양 별자리를 계산하여
  * AI 프롬프트에 전달할 구조화된 텍스트를 생성합니다.
  */
+import { lunarToSolar } from 'manseryeok';
 import {
   calculateSaju,
   createChart,
@@ -30,7 +31,16 @@ export async function generateAdvancedSajuContext(
   birthDay: number,
   birthHour: number | null,
   gender: 'male' | 'female',
+  calendar: { isLunar: boolean | null; isLeapMonth: boolean | null },
 ): Promise<string> {
+  // 아래 계산은 모두 양력 생일을 받는다.
+  if (calendar.isLunar) {
+    const solar = lunarToSolar(birthYear, birthMonth, birthDay, Boolean(calendar.isLeapMonth));
+    birthYear = solar.year;
+    birthMonth = solar.month;
+    birthDay = solar.day;
+  }
+
   const hour = birthHour ?? 12;
   const isMale = gender === 'male';
 

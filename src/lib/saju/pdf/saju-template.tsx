@@ -242,7 +242,7 @@ function FourPillarsSection({ reading }: { reading: SajuReading }) {
   if (!fp) return null;
 
   const pillars = [
-    { label: "시주 · 時柱", pillar: fp.hour, isDay: false },
+    ...(fp.hour ? [{ label: "시주 · 時柱", pillar: fp.hour, isDay: false }] : []),
     { label: "일주 · 日柱", pillar: fp.day, isDay: true },
     { label: "월주 · 月柱", pillar: fp.month, isDay: false },
     { label: "연주 · 年柱", pillar: fp.year, isDay: false },

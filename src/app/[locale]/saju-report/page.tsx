@@ -44,7 +44,7 @@ export default async function SajuReportPage() {
   // 최근 사주 정보 (내 정보 사용하기 용)
   const { data: latestReading } = await supabase
     .from("saju_readings")
-    .select("name, gender, birth_year, birth_month, birth_day, birth_hour, is_lunar, birth_city")
+    .select("name, gender, birth_year, birth_month, birth_day, birth_hour, is_lunar, is_leap_month, birth_city")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -59,6 +59,7 @@ export default async function SajuReportPage() {
         birthDay: latestReading.birth_day as number,
         birthHour: latestReading.birth_hour as number | null,
         isLunar: latestReading.is_lunar as boolean,
+        isLeapMonth: latestReading.is_leap_month as boolean,
         birthCity: (latestReading.birth_city as string) ?? undefined,
       }
     : undefined;

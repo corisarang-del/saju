@@ -3,11 +3,11 @@ import { createClient } from '@/utils/supabase/server';
 import { generateFullAnalysis } from '@/lib/saju/ai/analyzer';
 import { generateAdvancedSajuContext } from '@/lib/saju/advanced-analysis';
 import { safeJson } from '@/lib/http/safe-json';
-import type { FourPillarsDetail } from 'manseryeok';
 import type {
   FiveElementDistribution,
   Gender,
   ConcernType,
+  SajuPillars,
 } from '@/types/saju';
 
 export async function POST(req: NextRequest) {
@@ -106,6 +106,7 @@ export async function POST(req: NextRequest) {
         reading.birth_day,
         reading.birth_hour,
         reading.gender as 'male' | 'female',
+        { isLunar: reading.is_lunar, isLeapMonth: reading.is_leap_month },
       );
     } catch {
       // 고급 분석 실패 시 기본 데이터만 사용
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
       birthMonth: reading.birth_month,
       birthDay: reading.birth_day,
       birthHour: reading.birth_hour,
-      pillars: reading.four_pillars as unknown as FourPillarsDetail,
+      pillars: reading.four_pillars as SajuPillars,
       elements: reading.five_elements as FiveElementDistribution,
       concerns: (reading.concerns ?? []) as ConcernType[],
       currentYear,

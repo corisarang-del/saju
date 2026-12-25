@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       year: reading.birth_year,
       month: reading.birth_month,
       day: reading.birth_day,
-      hour: reading.birth_hour ?? undefined,
+      hour: reading.birth_hour ?? null,
       minute: reading.birth_minute,
       isLunar: reading.is_lunar,
       isLeapMonth: reading.is_leap_month,
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     const { error: updateError } = await supabase
       .from('saju_readings')
       .update({
-        four_pillars: pillars.toObject(),
+        four_pillars: pillars,
         five_elements: elements,
         preview_summary: previewText,
         status: 'preview',
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({
-      pillars: pillars.toObject(),
+      pillars: pillars,
       elements,
       previewText,
     });
