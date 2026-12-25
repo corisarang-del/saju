@@ -5,6 +5,7 @@ import {
   generateText,
   type ModelMessage,
 } from "ai";
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { getCharacter } from "@/lib/saju/characters";
@@ -835,16 +836,18 @@ ${compatContext ? `- 이것은 궁합 분석이야. ${firstName} 씨와 상대�
       system: systemPrompt + "\n\n" + sajuContext,
       messages: toModelMessages(rawMessages),
       maxOutputTokens: getChatMaxOutputTokens({ isFree, isFirstAssistantTurn }),
-      onError: ({ error }) => {
+      onError: async ({ error }) => {
         console.error("[saju/chat] stream error", {
           readingId,
           characterId,
           isFree,
           error: serializeChatProviderError(error),
         });
-        void refundReservedChatStar("stream_error").finally(() => {
-          void releaseCurrentChatGenerationLock();
-        });
+        try {
+          await refundReservedChatStar("stream_error");
+        } finally {
+          await releaseCurrentChatGenerationLock();
+        }
       },
       onFinish: async ({ text, finishReason, usage }) => {
         try {
@@ -891,6 +894,9 @@ ${compatContext ? `- 이것은 궁합 분석이야. ${firstName} 씨와 상대�
         }
       },
     });
+
+    // 사용자가 화면을 닫아도 끝까지 읽어야 onFinish/onError(저장·환불·잠금 해제)가 실행된다.
+    after(Promise.resolve(result.consumeStream()));
 
     return result.toUIMessageStreamResponse({
       onError: getUserFacingChatErrorMessage,

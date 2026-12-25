@@ -10,8 +10,8 @@ export default function KakaoScript() {
   return (
     <Script
       id="kakao-sdk"
-      src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js"
-      integrity="sha384-DKYJZ8NLiK8MN4/C5P2ezmFnkrWAd2Wn7MiPFyFf+dSdPCOBmMv2VG8BQPS01YJ"
+      src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js"
+      integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj"
       crossOrigin="anonymous"
       strategy="afterInteractive"
       onLoad={() => {
