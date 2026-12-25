@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 
 interface PaymentSuccessProps {
@@ -13,6 +13,7 @@ type AnalysisState = "idle" | "analyzing" | "completed" | "failed";
 export default function PaymentSuccess({ readingId }: PaymentSuccessProps) {
   const router = useRouter();
   const [state, setState] = useState<AnalysisState>("idle");
+  const [refunded, setRefunded] = useState(0);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
 
   // 로그인 상태 확인
@@ -46,6 +47,7 @@ export default function PaymentSuccess({ readingId }: PaymentSuccessProps) {
 
       if (!res.ok) {
         const data = await res.json();
+        setRefunded(Number(data.refunded ?? 0));
         throw new Error(data.error || "분석 실패");
       }
 
@@ -128,17 +130,28 @@ export default function PaymentSuccess({ readingId }: PaymentSuccessProps) {
               분석 중 문제가 발생했습니다
             </p>
             <p className="text-sm text-[#8B95A1] mb-4">
-              다시 시도해주세요. 문제가 계속되면 고객센터로 연락해주세요.
+              {refunded > 0
+                ? `사용한 별 ${refunded}개를 돌려드렸어요. 새 리포트로 다시 시도해주세요.`
+                : "다시 시도해주세요. 문제가 계속되면 고객센터로 연락해주세요."}
             </p>
-            <Button
-              onClick={() => {
-                setState("idle");
-                startAnalysis();
-              }}
-              className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-xl px-6 h-11 text-sm font-semibold"
-            >
-              다시 시도
-            </Button>
+            {refunded > 0 ? (
+              <Button
+                asChild
+                className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-xl px-6 h-11 text-sm font-semibold"
+              >
+                <Link href="/saju-report">새 리포트 만들기</Link>
+              </Button>
+            ) : (
+              <Button
+                onClick={() => {
+                  setState("idle");
+                  startAnalysis();
+                }}
+                className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-xl px-6 h-11 text-sm font-semibold"
+              >
+                다시 시도
+              </Button>
+            )}
           </div>
         )}
 

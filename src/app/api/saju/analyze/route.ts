@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { createAdminClient } from '@/utils/supabase/admin';
+import { refundFailedReport, STALE_REPORT_SECONDS } from '@/lib/saju/report-refund';
 import { generateFullAnalysis } from '@/lib/saju/ai/analyzer';
 import { generateAdvancedSajuContext } from '@/lib/saju/advanced-analysis';
 import { safeJson } from '@/lib/http/safe-json';
@@ -13,6 +15,7 @@ import type {
 export async function POST(req: NextRequest) {
   let readingIdForFailure: string | null = null;
   let userIdForFailure: string | null = null;
+  let generationStarted = false;
 
   try {
     const parsed = await safeJson<{ readingId?: unknown }>(req, {
@@ -55,6 +58,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 서버가 끊겨 generating에 멈춘 리포트는 별을 돌려준다.
+    if (reading.status === 'generating') {
+      const refunded = await refundFailedReport({
+        userId: user.id,
+        readingId,
+        reason: 'stale_report',
+        staleSeconds: STALE_REPORT_SECONDS,
+      });
+      if (refunded > 0) {
+        return NextResponse.json({ error: 'Analysis failed', refunded }, { status: 409 });
+      }
+    }
+
     // 결제 확인
     if (reading.status !== 'paid') {
       return NextResponse.json(
@@ -63,8 +79,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 사주 데이터 확인
+    if (!reading.four_pillars || !reading.five_elements) {
+      const refunded = await refundFailedReport({
+        userId: user.id,
+        readingId,
+        reason: 'missing_saju_data',
+      });
+      return NextResponse.json(
+        { error: 'Saju data not found. Run preview first.', refunded },
+        { status: 400 },
+      );
+    }
+
+    // 결제 상태와 분석 결과는 사용자 권한으로 바꿀 수 없어 서버 권한으로 저장한다.
+    const adminSupabase = createAdminClient();
+
     // paid 상태에서만 generating으로 전환해 중복 생성 요청을 막는다.
-    const { data: generatingReading, error: statusError } = await supabase
+    const { data: generatingReading, error: statusError } = await adminSupabase
       .from('saju_readings')
       .update({ status: 'generating', updated_at: new Date().toISOString() })
       .eq('id', readingId)
@@ -87,13 +119,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 사주 데이터 확인
-    if (!reading.four_pillars || !reading.five_elements) {
-      return NextResponse.json(
-        { error: 'Saju data not found. Run preview first.' },
-        { status: 400 },
-      );
-    }
+    generationStarted = true;
 
     const currentYear = new Date().getFullYear();
 
@@ -127,7 +153,7 @@ export async function POST(req: NextRequest) {
     });
 
     // DB 업데이트: 분석 결과 저장
-    const { error: updateError } = await supabase
+    const { data: completedReading, error: updateError } = await adminSupabase
       .from('saju_readings')
       .update({
         full_analysis: analysis as unknown as Record<string, unknown>,
@@ -135,18 +161,20 @@ export async function POST(req: NextRequest) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', readingId)
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .eq('status', 'generating')
+      .select('id')
+      .maybeSingle();
 
-    if (updateError) {
-      // 실패 시 status를 failed로
-      await supabase
-        .from('saju_readings')
-        .update({ status: 'failed', updated_at: new Date().toISOString() })
-        .eq('id', readingId)
-        .eq("user_id", user.id);
+    if (updateError || !completedReading) {
+      const refunded = await refundFailedReport({
+        userId: user.id,
+        readingId,
+        reason: 'analysis_save_failed',
+      });
 
       return NextResponse.json(
-        { error: 'Failed to save analysis' },
+        { error: 'Failed to save analysis', refunded },
         { status: 500 },
       );
     }
@@ -155,23 +183,17 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('[saju/analyze] Error:', error);
 
-    // AI 생성 실패 시 status를 failed로 복구
-    if (readingIdForFailure && userIdForFailure) {
-      try {
-        const supabase = await createClient();
-        await supabase
-          .from('saju_readings')
-          .update({ status: 'failed', updated_at: new Date().toISOString() })
-          .eq('id', readingIdForFailure)
-          .eq("user_id", userIdForFailure)
-          .eq('status', 'generating');
-      } catch {
-        // ignore cleanup error
-      }
-    }
+    // AI 생성 실패 시 별을 돌려주고 status를 failed로 바꾼다.
+    const refunded = generationStarted && readingIdForFailure && userIdForFailure
+      ? await refundFailedReport({
+          userId: userIdForFailure,
+          readingId: readingIdForFailure,
+          reason: 'analysis_failed',
+        })
+      : 0;
 
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Internal server error', refunded },
       { status: 500 },
     );
   }

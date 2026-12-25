@@ -3,6 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 import SajuLayout from "@/components/saju/layout/SajuLayout";
 import SajuReportClient from "@/components/saju/report/SajuReportClient";
 import { arePaymentsEnabled } from "@/lib/payments/feature-flag";
+import { refundStaleReports } from "@/lib/saju/report-refund";
 
 export default async function SajuReportPage() {
   const supabase = await createClient();
@@ -31,6 +32,9 @@ export default async function SajuReportPage() {
       </SajuLayout>
     );
   }
+
+  // 지난번에 끊긴 리포트가 있으면 별을 먼저 돌려준다.
+  await refundStaleReports(user.id);
 
   // 별 잔액 조회
   const { data: stars } = await supabase

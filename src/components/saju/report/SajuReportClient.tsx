@@ -133,12 +133,16 @@ export default function SajuReportClient({
 
       if (!analyzeRes.ok) {
         const errData = await analyzeRes.json().catch(() => ({}));
-        throw new Error(errData.error || 'AI 분석 생성에 실패했습니다.');
+        throw new Error(
+          errData.refunded > 0
+            ? `분석에 실패해서 별 ${errData.refunded}개를 돌려드렸어요. 다시 시도해주세요.`
+            : '분석을 끝내지 못했어요. 15분 뒤 이 화면을 다시 열면 사용한 별이 돌아옵니다.',
+        );
       }
 
       // 4. PDF 다운로드
       const pdfRes = await fetch(`/api/saju/pdf/${reading.id}`);
-      if (!pdfRes.ok) throw new Error('PDF 생성에 실패했습니다.');
+      if (!pdfRes.ok) throw new Error('분석은 끝났지만 PDF를 만들지 못했어요. 내 사주 목록에서 결과를 열어 다시 받아주세요.');
 
       const blob = await pdfRes.blob();
       const url = URL.createObjectURL(blob);

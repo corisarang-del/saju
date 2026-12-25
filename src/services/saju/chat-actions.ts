@@ -169,51 +169,6 @@ export async function getChatCredits(
 }
 
 /**
- * 크레딧 추가 (결제 후)
- */
-export async function addChatCredits(
-  readingId: string,
-  amount: number
-): Promise<{ error: string | null }> {
-  const parsed = readingIdSchema.safeParse(readingId);
-  if (!parsed.success) {
-    return { error: "Invalid reading ID" };
-  }
-
-  if (amount <= 0) {
-    return { error: "Amount must be positive" };
-  }
-
-  const supabase = await createClient();
-  const ownership = await requireOwnedReading(supabase, readingId);
-  if (ownership.error) {
-    return { error: ownership.error };
-  }
-
-  // 현재 크레딧 조회
-  const { data: reading, error: readError } = await supabase
-    .from("saju_readings")
-    .select("chat_credits")
-    .eq("id", readingId)
-    .single();
-
-  if (readError || !reading) {
-    return { error: readError?.message ?? "Reading not found" };
-  }
-
-  const { error } = await supabase
-    .from("saju_readings")
-    .update({
-      chat_credits: reading.chat_credits + amount,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", readingId)
-    .eq("user_id", ownership.userId);
-
-  return { error: error?.message ?? null };
-}
-
-/**
  * reading과 관련 채팅 메시지를 삭제합니다. (사주정보 수정 시)
  */
 export async function deleteReading(
