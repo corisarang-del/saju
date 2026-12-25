@@ -8,8 +8,7 @@ import { FULL_REPORT_STAR_COST, MONTHLY_REPORT_STAR_COST } from "@/lib/monthly-s
 import { arePaymentsEnabled } from "@/lib/payments/feature-flag";
 import { extractSajuSummary } from "@/lib/saju/calculator";
 import { createClient } from "@/utils/supabase/server";
-import type { ConcernType, FiveElementDistribution } from "@/types/saju";
-import type { FourPillarsDetail } from "manseryeok";
+import type { ConcernType, FiveElementDistribution, SajuPillars } from "@/types/saju";
 
 type ReadingRow = {
   id: string;
@@ -41,7 +40,7 @@ function buildSajuSummary(reading: ReadingRow | null): string | undefined {
 
   try {
     const summary = extractSajuSummary(
-      reading.four_pillars as FourPillarsDetail,
+      reading.four_pillars as SajuPillars,
       reading.five_elements as FiveElementDistribution,
     );
 

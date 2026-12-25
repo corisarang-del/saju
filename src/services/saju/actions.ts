@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createClient } from "@/utils/supabase/server";
-import { analyzeSaju } from "@/lib/saju/calculator";
+import { analyzeSaju, hasLeapMonth } from "@/lib/saju/calculator";
 import type {
   SajuReading,
   SajuInputForm,
@@ -12,6 +12,8 @@ import type {
 } from "@/types/saju";
 
 // --- Zod Schemas ---
+
+const NO_LEAP_MONTH = "그 해 그 달에는 음력 윤달이 없습니다. 달력을 다시 확인해주세요.";
 
 const genderSchema = z.enum(["male", "female"]);
 
@@ -66,12 +68,16 @@ export async function createReading(
 
   const form = parsed.data;
 
+  if (form.isLeapMonth && !hasLeapMonth(form.birthYear, form.birthMonth)) {
+    return { data: null, error: NO_LEAP_MONTH };
+  }
+
   // 만세력 계산
   const { pillars, elements } = analyzeSaju({
     year: form.birthYear,
     month: form.birthMonth,
     day: form.birthDay,
-    hour: form.birthHour ?? 0,
+    hour: form.birthHour,
     minute: form.birthMinute ?? 0,
     isLunar: form.isLunar,
     isLeapMonth: form.isLeapMonth,
@@ -127,6 +133,7 @@ export async function updateReadingBirthInfo(
     birthDay: number;
     birthHour: number | null;
     isLunar: boolean;
+    isLeapMonth: boolean;
     birthCity?: string;
   }
 ): Promise<{ error: string | null }> {
@@ -145,14 +152,18 @@ export async function updateReadingBirthInfo(
     return { error: "로그인이 필요합니다." };
   }
 
+  if (input.isLeapMonth && !hasLeapMonth(input.birthYear, input.birthMonth)) {
+    return { error: NO_LEAP_MONTH };
+  }
+
   const { pillars, elements } = analyzeSaju({
     year: input.birthYear,
     month: input.birthMonth,
     day: input.birthDay,
-    hour: input.birthHour ?? 0,
+    hour: input.birthHour,
     minute: 0,
     isLunar: input.isLunar,
-    isLeapMonth: false,
+    isLeapMonth: input.isLeapMonth,
   });
 
   // 사주 정보 업데이트
@@ -166,6 +177,7 @@ export async function updateReadingBirthInfo(
       birth_day: input.birthDay,
       birth_hour: input.birthHour,
       is_lunar: input.isLunar,
+      is_leap_month: input.isLeapMonth,
       birth_city: input.birthCity || null,
       four_pillars: pillars,
       five_elements: elements,
@@ -324,12 +336,16 @@ export async function createCompatibility(
 
   const form = parsed.data;
 
+  if (form.partnerIsLeapMonth && !hasLeapMonth(form.partnerBirthYear, form.partnerBirthMonth)) {
+    return { data: null, error: NO_LEAP_MONTH };
+  }
+
   // 파트너 만세력 계산
   const { pillars, elements } = analyzeSaju({
     year: form.partnerBirthYear,
     month: form.partnerBirthMonth,
     day: form.partnerBirthDay,
-    hour: form.partnerBirthHour ?? 0,
+    hour: form.partnerBirthHour,
     minute: form.partnerBirthMinute ?? 0,
     isLunar: form.partnerIsLunar,
     isLeapMonth: form.partnerIsLeapMonth,

@@ -1,8 +1,8 @@
-import type { FourPillarsDetail } from 'manseryeok';
 import type {
   FiveElementDistribution,
   ConcernType,
   Gender,
+  SajuPillars,
 } from '@/types/saju';
 import { extractSajuSummary, getElementStrength } from './calculator';
 import { CONCERN_LABELS } from '@/types/saju';
@@ -19,7 +19,7 @@ export function buildSajuAnalysisPrompt(params: {
   birthMonth?: number;
   birthDay?: number;
   birthHour?: number | null;
-  pillars: FourPillarsDetail;
+  pillars: SajuPillars;
   elements: FiveElementDistribution;
   concerns: ConcernType[];
   currentYear: number;
@@ -29,6 +29,7 @@ export function buildSajuAnalysisPrompt(params: {
     params;
 
   const summary = extractSajuSummary(pillars, elements);
+  const hourPillar = pillars.hour;
   const strength = getElementStrength(elements);
   const age = currentYear - birthYear + 1; // 한국 나이
   const genderLabel = gender === 'male' ? '남성' : '여성';
@@ -142,7 +143,7 @@ ${concernInstructions}
 - 일간 (Day Master): ${summary.dayMaster.stem} (${summary.dayMaster.element})
 - 성격 키워드: ${summary.personalityKeywords.join(', ')}
 
-## 오행 분포 (총 8글자)
+## 오행 분포 (총 ${hourPillar ? 8 : 6}글자)
 - 목(木): ${elements.wood}개
 - 화(火): ${elements.fire}개
 - 토(土): ${elements.earth}개
@@ -156,7 +157,7 @@ ${concernInstructions}
 - 연주: ${summary.fourPillars.detail.year.heavenlyStem}${summary.fourPillars.detail.year.earthlyBranch}
 - 월주: ${summary.fourPillars.detail.month.heavenlyStem}${summary.fourPillars.detail.month.earthlyBranch}
 - 일주: ${summary.fourPillars.detail.day.heavenlyStem}${summary.fourPillars.detail.day.earthlyBranch}
-- 시주: ${summary.fourPillars.detail.hour.heavenlyStem}${summary.fourPillars.detail.hour.earthlyBranch}
+- 시주: ${hourPillar ? `${hourPillar.heavenlyStem}${hourPillar.earthlyBranch}` : '태어난 시간 미상 (시주를 추측하지 말 것)'}
 
 ${advancedContext ? `## 자미두수 · 별자리 분석 데이터 (계산 완료, 그대로 사용할 것)\n${advancedContext}` : ''}
 
@@ -171,7 +172,7 @@ ${advancedContext ? `## 자미두수 · 별자리 분석 데이터 (계산 완�
  * 무료 미리보기용 짧은 분석 프롬프트를 생성합니다.
  */
 export function buildPreviewPrompt(params: {
-  pillars: FourPillarsDetail;
+  pillars: SajuPillars;
   elements: FiveElementDistribution;
   gender: Gender;
 }): { system: string; user: string } {
@@ -202,13 +203,13 @@ export function buildCompatibilityPrompt(params: {
   person1: {
     name: string;
     gender: Gender;
-    pillars: FourPillarsDetail;
+    pillars: SajuPillars;
     elements: FiveElementDistribution;
   };
   person2: {
     name: string;
     gender: Gender;
-    pillars: FourPillarsDetail;
+    pillars: SajuPillars;
     elements: FiveElementDistribution;
   };
 }): { system: string; user: string } {

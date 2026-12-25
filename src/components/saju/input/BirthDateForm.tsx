@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BIRTH_DATE_PRIVACY_NOTICE } from "@/lib/content/trust-copy";
+import { CALENDAR_CHOICES, CALENDAR_LABELS, type CalendarChoice } from "@/lib/saju/calendar";
 
 const SIJI = [
   { value: "unknown", label: "모름" },
@@ -40,7 +41,7 @@ export interface BirthDateFormData {
   day: string;
   time: string;
   gender: "male" | "female";
-  calendar: "solar" | "lunar";
+  calendar: CalendarChoice;
 }
 
 interface BirthDateFormProps {
@@ -54,7 +55,7 @@ export default function BirthDateForm({ onSubmit }: BirthDateFormProps) {
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
   const [gender, setGender] = useState<"male" | "female" | "">("");
-  const [calendar, setCalendar] = useState<"solar" | "lunar">("solar");
+  const [calendar, setCalendar] = useState<CalendarChoice>("solar");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const maxDay = useMemo(() => {
@@ -285,29 +286,21 @@ export default function BirthDateForm({ onSubmit }: BirthDateFormProps) {
         <Label className="text-sm font-medium text-[#191F28] mb-1.5 block">
           달력 구분
         </Label>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setCalendar("solar")}
-            className={`h-12 rounded-xl border text-base font-medium transition-all ${
-              calendar === "solar"
-                ? "border-[#8c659f] bg-[#8c659f]/[0.06] text-[#6f3f93]"
-                : "border-gray-200 text-[#191F28] hover:border-gray-300"
-            }`}
-          >
-            양력
-          </button>
-          <button
-            type="button"
-            onClick={() => setCalendar("lunar")}
-            className={`h-12 rounded-xl border text-base font-medium transition-all ${
-              calendar === "lunar"
-                ? "border-[#8c659f] bg-[#8c659f]/[0.06] text-[#6f3f93]"
-                : "border-gray-200 text-[#191F28] hover:border-gray-300"
-            }`}
-          >
-            음력
-          </button>
+        <div className="grid grid-cols-3 gap-2">
+          {CALENDAR_CHOICES.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              onClick={() => setCalendar(choice)}
+              className={`h-12 rounded-xl border text-base font-medium transition-all ${
+                calendar === choice
+                  ? "border-[#8c659f] bg-[#8c659f]/[0.06] text-[#6f3f93]"
+                  : "border-gray-200 text-[#191F28] hover:border-gray-300"
+              }`}
+            >
+              {CALENDAR_LABELS[choice]}
+            </button>
+          ))}
         </div>
       </div>
 

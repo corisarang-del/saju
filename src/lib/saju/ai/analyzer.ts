@@ -1,12 +1,12 @@
 import { generateText } from 'ai';
 import { getAnalysisModel } from '@/lib/ai/model';
-import type { FourPillarsDetail } from 'manseryeok';
 import type {
   FiveElementDistribution,
   Gender,
   ConcernType,
   SajuAnalysis,
   CompatibilityAnalysis,
+  SajuPillars,
 } from '@/types/saju';
 import {
   buildPreviewPrompt,
@@ -21,7 +21,7 @@ const model = getAnalysisModel();
  * 무료 미리보기 텍스트를 생성합니다 (150자 이내).
  */
 export async function generatePreview(params: {
-  pillars: FourPillarsDetail;
+  pillars: SajuPillars;
   elements: FiveElementDistribution;
   gender: Gender;
 }): Promise<string> {
@@ -48,7 +48,7 @@ export async function generateFullAnalysis(params: {
   birthMonth: number;
   birthDay: number;
   birthHour: number | null;
-  pillars: FourPillarsDetail;
+  pillars: SajuPillars;
   elements: FiveElementDistribution;
   concerns: ConcernType[];
   currentYear: number;
@@ -74,13 +74,13 @@ export async function generateCompatibility(params: {
   person1: {
     name: string;
     gender: Gender;
-    pillars: FourPillarsDetail;
+    pillars: SajuPillars;
     elements: FiveElementDistribution;
   };
   person2: {
     name: string;
     gender: Gender;
-    pillars: FourPillarsDetail;
+    pillars: SajuPillars;
     elements: FiveElementDistribution;
   };
 }): Promise<CompatibilityAnalysis> {

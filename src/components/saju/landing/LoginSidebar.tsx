@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { loginWithGoogle, logout } from '@/services/auth/actions';
+import { CALENDAR_CHOICES, CALENDAR_LABELS, fromCalendarChoice, toCalendarChoice, type CalendarChoice } from '@/lib/saju/calendar';
 import { updateReadingBirthInfo } from '@/services/saju/actions';
 import { deleteReading } from '@/services/saju/chat-actions';
 import Image from 'next/image';
@@ -30,6 +31,7 @@ interface CurrentReading {
   birthDay: number;
   birthHour: number | null;
   isLunar: boolean;
+  isLeapMonth: boolean;
   birthCity?: string;
 }
 
@@ -91,7 +93,7 @@ export default function LoginSidebar({ user, chatHistory = [], currentReading, t
   const [editDay, setEditDay] = useState(currentReading?.birthDay?.toString() ?? '');
   const [editTime, setEditTime] = useState(currentReading?.birthHour != null ? (HOUR_TO_SIJI[currentReading.birthHour] ?? 'unknown') : 'unknown');
   const [editGender, setEditGender] = useState<'male' | 'female'>(currentReading?.gender ?? 'male');
-  const [editCalendar, setEditCalendar] = useState<'solar' | 'lunar'>(currentReading?.isLunar ? 'lunar' : 'solar');
+  const [editCalendar, setEditCalendar] = useState<CalendarChoice>(toCalendarChoice(currentReading?.isLunar, currentReading?.isLeapMonth));
   const [editCity, setEditCity] = useState(currentReading?.birthCity ?? '서울');
   const [isSaving, setIsSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -114,7 +116,7 @@ export default function LoginSidebar({ user, chatHistory = [], currentReading, t
       birthMonth: Number(editMonth),
       birthDay: Number(editDay),
       birthHour: SIJI_TO_HOUR[editTime] ?? null,
-      isLunar: editCalendar === 'lunar',
+      ...fromCalendarChoice(editCalendar),
       birthCity: editCity,
     });
 
@@ -358,7 +360,7 @@ export default function LoginSidebar({ user, chatHistory = [], currentReading, t
               {!isEditing && (
                 <div className="px-2 py-2 text-xs text-gray-500 space-y-0.5">
                   <p>{currentReading.name} · {currentReading.gender === 'male' ? '남' : '여'}</p>
-                  <p>{currentReading.birthYear}.{currentReading.birthMonth}.{currentReading.birthDay} ({currentReading.isLunar ? '음력' : '양력'})</p>
+                  <p>{currentReading.birthYear}.{currentReading.birthMonth}.{currentReading.birthDay} ({CALENDAR_LABELS[toCalendarChoice(currentReading.isLunar, currentReading.isLeapMonth)]})</p>
                   <p>{currentReading.birthHour != null ? SIJI_LABELS[currentReading.birthHour] : '시간 모름'}</p>
                 </div>
               )}
@@ -436,8 +438,8 @@ export default function LoginSidebar({ user, chatHistory = [], currentReading, t
 
                   <div>
                     <label className="text-[11px] font-semibold text-gray-400 mb-1 block">달력</label>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(['solar', 'lunar'] as const).map((c) => (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {CALENDAR_CHOICES.map((c) => (
                         <button key={c} type="button" onClick={() => setEditCalendar(c)}
                           className={`py-1.5 rounded-lg border text-xs font-medium transition-all ${
                             editCalendar === c
@@ -445,7 +447,7 @@ export default function LoginSidebar({ user, chatHistory = [], currentReading, t
                               : 'border-[#2a2a3a] text-gray-400 hover:border-[#3a3a4a]'
                           }`}
                         >
-                          {c === 'solar' ? '양력' : '음력'}
+                          {CALENDAR_LABELS[c]}
                         </button>
                       ))}
                     </div>

@@ -2,11 +2,11 @@ import {
   calculateFourPillars,
   getHeavenlyStemElement,
   getEarthlyBranchElement,
+  lunarToSolar,
   type BirthInfo,
-  type FourPillarsDetail,
   type FiveElement,
 } from 'manseryeok';
-import type { FiveElementDistribution } from '@/types/saju';
+import type { FiveElementDistribution, SajuPillars } from '@/types/saju';
 import { adjustToTrueSolarTime } from './true-solar-time';
 
 // ─── 오행 분포 계산 ───
@@ -21,11 +21,11 @@ const ELEMENT_KEY_MAP: Record<FiveElement, keyof FiveElementDistribution> = {
 };
 
 /**
- * 사주 8글자(4천간 + 4지지)의 오행 분포를 계산합니다.
+ * 사주 글자의 오행 분포를 계산합니다. 시주가 없으면 6글자만 셉니다.
  * 각 기둥의 천간/지지 오행을 카운트합니다.
  */
 export function calculateFiveElements(
-  pillars: FourPillarsDetail,
+  pillars: SajuPillars,
 ): FiveElementDistribution {
   const dist: FiveElementDistribution = {
     wood: 0,
@@ -40,6 +40,7 @@ export function calculateFiveElements(
 
   for (const key of pillarKeys) {
     const pillar = pillars[key];
+    if (!pillar) continue;
     const stemElement = getHeavenlyStemElement(pillar.heavenlyStem);
     const branchElement = getEarthlyBranchElement(pillar.earthlyBranch);
 
@@ -55,17 +56,25 @@ export function calculateFiveElements(
 /**
  * 사주 계산과 오행 분석을 한번에 수행합니다.
  * longitude가 주어지면 진태양시 보정을 적용합니다.
+ * hour가 null이면(태어난 시간 모름) 시주 없이 계산합니다.
  */
 export function analyzeSaju(
-  birthInfo: BirthInfo,
+  birthInfo: Omit<BirthInfo, 'hour'> & { hour: number | null },
   longitude?: number
 ): {
-  pillars: FourPillarsDetail;
+  pillars: SajuPillars;
   elements: FiveElementDistribution;
 } {
-  let adjustedInfo = birthInfo;
+  if (birthInfo.hour === null) {
+    // 날짜 경계에 걸리지 않는 정오로 연·월·일주만 구한다.
+    const { year, month, day } = calculateFourPillars({ ...birthInfo, hour: 12, minute: 0 });
+    const pillars = { year, month, day };
+    return { pillars, elements: calculateFiveElements(pillars) };
+  }
 
-  if (longitude !== undefined && birthInfo.hour !== undefined) {
+  let adjustedInfo: BirthInfo = { ...birthInfo, hour: birthInfo.hour };
+
+  if (longitude !== undefined) {
     const adjusted = adjustToTrueSolarTime(
       birthInfo.hour,
       birthInfo.minute ?? 0,
@@ -82,6 +91,13 @@ export function analyzeSaju(
   const elements = calculateFiveElements(pillars);
 
   return { pillars, elements };
+}
+
+/** 음력 해당 연·월에 윤달이 있는지. 라이브러리는 없는 윤달을 평달로 계산하므로 두 결과를 비교한다. */
+export function hasLeapMonth(year: number, month: number): boolean {
+  const regular = lunarToSolar(year, month, 1, false);
+  const leap = lunarToSolar(year, month, 1, true);
+  return regular.month !== leap.month || regular.day !== leap.day;
 }
 
 // ─── 오행 강약 판단 ───
@@ -159,7 +175,7 @@ export function getDayMasterKeywords(dayMaster: string): string[] {
  * AI 프롬프트에 넣기 좋은 구조화된 데이터를 반환합니다.
  */
 export function extractSajuSummary(
-  pillars: FourPillarsDetail,
+  pillars: SajuPillars,
   elements: FiveElementDistribution,
 ) {
   const dayMaster = pillars.day.heavenlyStem;
@@ -173,19 +189,22 @@ export function extractSajuSummary(
 
   const pillarsKorean = hasMethods
     ? (pillars as unknown as { toString: () => string }).toString()
-    : `${pillars.year?.heavenlyStem || ''}${pillars.year?.earthlyBranch || ''} ${pillars.month?.heavenlyStem || ''}${pillars.month?.earthlyBranch || ''} ${pillars.day?.heavenlyStem || ''}${pillars.day?.earthlyBranch || ''} ${pillars.hour?.heavenlyStem || ''}${pillars.hour?.earthlyBranch || ''}`;
+    : [pillars.year, pillars.month, pillars.day, pillars.hour]
+      .map((pillar) => `${pillar?.heavenlyStem || ''}${pillar?.earthlyBranch || ''}`)
+      .filter(Boolean)
+      .join(' ');
   const pillarsHanja = hasMethods
     ? (pillars as unknown as { toHanjaString: () => string }).toHanjaString()
     : pillarsKorean;
   const pillarsDetail = hasMethods
-    ? (pillars as unknown as { toHanjaObject: () => FourPillarsDetail }).toHanjaObject()
+    ? (pillars as unknown as { toHanjaObject: () => SajuPillars }).toHanjaObject()
     : pillars;
 
   return {
     fourPillars: {
       korean: pillarsKorean,
       hanja: pillarsHanja,
-      detail: pillarsDetail as FourPillarsDetail,
+      detail: pillarsDetail,
     },
     dayMaster: {
       stem: dayMaster,

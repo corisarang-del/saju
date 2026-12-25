@@ -56,7 +56,15 @@ export const CONCERN_LABELS: Record<ConcernType, string> = {
 /** 성별 */
 export type Gender = 'male' | 'female';
 
-/** 오행 분포 (8글자 기준 카운트) */
+/** 사주 기둥. 태어난 시간을 모르면 시주가 없다. */
+export interface SajuPillars {
+  year: Pillar;
+  month: Pillar;
+  day: Pillar;
+  hour?: Pillar;
+}
+
+/** 오행 분포 (사주 글자 수 기준: 8글자, 시간을 모르면 6글자) */
 export interface FiveElementDistribution {
   wood: number;   // 목
   fire: number;   // 화
@@ -141,7 +149,7 @@ export interface SajuReading {
   is_lunar: boolean;
   is_leap_month: boolean;
   concerns: ConcernType[];
-  four_pillars: FourPillarsDetail | null;
+  four_pillars: SajuPillars | null;
   five_elements: FiveElementDistribution | null;
   preview_summary: string | null;
   full_analysis: SajuAnalysis | null;

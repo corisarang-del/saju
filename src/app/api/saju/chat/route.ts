@@ -30,12 +30,12 @@ import {
 } from "@/lib/ai/chat-completion-guard";
 import { createCoachingSnapshot } from "@/lib/monthly-saju/coaching-snapshot";
 import { extractSajuSummary } from "@/lib/saju/calculator";
+import { CALENDAR_LABELS, toCalendarChoice } from "@/lib/saju/calendar";
 import { generateAdvancedSajuContext } from "@/lib/saju/advanced-analysis";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { safeJson } from "@/lib/http/safe-json";
 import type { CharacterType, ConcernType } from "@/types/saju";
-import type { FourPillarsDetail } from "manseryeok";
-import type { FiveElementDistribution } from "@/types/saju";
+import type { FiveElementDistribution, SajuPillars } from "@/types/saju";
 
 const CHAT_ROUTE = "/api/saju/chat";
 const CHAT_WINDOW_LIMIT = 6;
@@ -520,7 +520,7 @@ export async function POST(req: Request) {
 
   // 사주 컨텍스트 구성 — 기본 + 고급 분석 데이터
   const summary = extractSajuSummary(
-    reading.four_pillars as unknown as FourPillarsDetail,
+    reading.four_pillars as SajuPillars,
     reading.five_elements as unknown as FiveElementDistribution,
   );
 
@@ -533,6 +533,7 @@ export async function POST(req: Request) {
       reading.birth_day,
       reading.birth_hour,
       reading.gender as 'male' | 'female',
+      { isLunar: reading.is_lunar, isLeapMonth: reading.is_leap_month },
     );
   } catch {
     // 계산 실패 시 기본 데이터만 사용
@@ -561,6 +562,7 @@ export async function POST(req: Request) {
           compat.partner_birth_day,
           compat.partner_birth_hour,
           compat.partner_gender as 'male' | 'female',
+          { isLunar: compat.partner_is_lunar, isLeapMonth: compat.partner_is_leap_month },
         );
       } catch {
         // 파트너 고급 분석 실패 시 무시
@@ -568,7 +570,7 @@ export async function POST(req: Request) {
 
       let partnerAnalysisContext = '';
       try {
-        const partnerPillars = compat.partner_four_pillars as unknown as FourPillarsDetail | null;
+        const partnerPillars = compat.partner_four_pillars as SajuPillars | null;
         const partnerElements = compat.partner_five_elements as unknown as FiveElementDistribution | null;
         if (partnerPillars && partnerElements) {
           const partnerSummary = extractSajuSummary(partnerPillars, partnerElements);
@@ -594,7 +596,7 @@ export async function POST(req: Request) {
 [상대방 기본 정보]
 이름: ${compat.partner_name}
 성별: ${compat.partner_gender === "male" ? "남성" : "여성"}
-생년월일: ${compat.partner_birth_year}년 ${compat.partner_birth_month}월 ${compat.partner_birth_day}일 (${compat.partner_is_lunar ? "음력" : "양력"})
+생년월일: ${compat.partner_birth_year}년 ${compat.partner_birth_month}월 ${compat.partner_birth_day}일 (${CALENDAR_LABELS[toCalendarChoice(compat.partner_is_lunar, compat.partner_is_leap_month)]})
 ${compat.partner_birth_hour !== null ? `태어난 시간: ${hourToSiji(compat.partner_birth_hour)}` : "태어난 시간: 미상"}
 ${partnerAnalysisContext}
 ${partnerAdvanced}
@@ -626,7 +628,7 @@ ${todayStr}
 [사용자 기본 정보]
 이름: ${fullName} (부를 때: ${callName})
 성별: ${reading.gender === "male" ? "남성" : "여성"}
-생년월일: ${reading.birth_year}년 ${reading.birth_month}월 ${reading.birth_day}일 (${reading.is_lunar ? "음력" : "양력"})
+생년월일: ${reading.birth_year}년 ${reading.birth_month}월 ${reading.birth_day}일 (${CALENDAR_LABELS[toCalendarChoice(reading.is_lunar, reading.is_leap_month)]})
 ${reading.birth_hour !== null ? `태어난 시간: ${hourToSiji(reading.birth_hour)}` : "태어난 시간: 미상"}
 ${reading.birth_city ? `태어난 곳: ${reading.birth_city}\n※ 해외 출생인 경우: 태어난 곳의 현지 시간을 한국 표준시(KST, UTC+9)로 변환하여 시주를 판단해야 해. 시간대 차이로 시주뿐 아니라 일주도 바뀔 수 있으니 반드시 KST 기준으로 계산해.` : ""}
 

@@ -81,6 +81,7 @@ export default async function TodayPage() {
         birthDay: latestReading.birth_day,
         birthHour: latestReading.birth_hour,
         isLunar: latestReading.is_lunar,
+        isLeapMonth: latestReading.is_leap_month,
         birthCity: latestReading.birth_city ?? undefined,
       };
     }

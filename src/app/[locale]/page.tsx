@@ -44,6 +44,7 @@ export default async function HomePage() {
         birthDay: r.birth_day,
         birthHour: r.birth_hour,
         isLunar: r.is_lunar,
+        isLeapMonth: r.is_leap_month,
         birthCity: r.birth_city ?? undefined,
       };
     }

@@ -35,10 +35,10 @@ function PillarDisplay({ reading }: { reading: SajuReading }) {
           <span className="text-xs text-[#8B95A1] mb-1">{label}</span>
           <div className="flex flex-col items-center bg-[#F8F9FA] rounded-lg px-4 py-3 min-w-[56px]">
             <span className="text-lg font-bold text-[#191F28]">
-              {pillar.heavenlyStem}
+              {pillar?.heavenlyStem ?? "?"}
             </span>
             <span className="text-lg font-bold text-[#191F28]">
-              {pillar.earthlyBranch}
+              {pillar?.earthlyBranch ?? "?"}
             </span>
           </div>
         </div>
