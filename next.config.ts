@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://*.paddle.com https://*.profitwell.com",
+              "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://*.paddle.com https://*.profitwell.com https://t1.kakaocdn.net",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paddle.com",
               "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://*.paddle.com https://*.profitwell.com",
               "font-src 'self' https://fonts.gstatic.com https://*.paddle.com",
@@ -70,7 +70,7 @@ const nextConfig: NextConfig = {
               "frame-ancestors 'self'",
               "object-src 'none'",
               "base-uri 'self'",
-              "form-action 'self'",
+              "form-action 'self' https://sharer.kakao.com",
             ].join("; "),
           },
         ],

@@ -2,21 +2,19 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import KakaoScript from "@/components/shared/KakaoScript";
 
 interface ShareCardProps {
-  readingId: string;
   name: string;
 }
 
-export default function ShareCard({ readingId, name }: ShareCardProps) {
+export default function ShareCard({ name }: ShareCardProps) {
   const [copied, setCopied] = useState(false);
 
-  const shareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/reading/${readingId}/result`
-      : "";
+  // 결과 페이지는 본인만 열 수 있으므로 친구에게는 누구나 볼 수 있는 첫 화면을 보낸다.
+  const shareUrl = typeof window !== "undefined" ? window.location.origin : "";
 
-  const shareText = `${name}님의 사주분석 결과를 확인해보세요! - 월간사주`;
+  const shareText = `${name}님이 월간사주에서 사주를 봤어요. 나도 확인해보세요!`;
 
   const handleCopyLink = async () => {
     try {
@@ -29,7 +27,7 @@ export default function ShareCard({ readingId, name }: ShareCardProps) {
   };
 
   const handleKakaoShare = () => {
-    if (typeof window !== "undefined" && window.Kakao) {
+    if (window.Kakao?.isInitialized()) {
       window.Kakao.Share.sendDefault({
         objectType: "feed",
         content: {
@@ -43,7 +41,7 @@ export default function ShareCard({ readingId, name }: ShareCardProps) {
         },
         buttons: [
           {
-            title: "결과 보기",
+            title: "나도 확인하기",
             link: {
               mobileWebUrl: shareUrl,
               webUrl: shareUrl,
@@ -74,11 +72,12 @@ export default function ShareCard({ readingId, name }: ShareCardProps) {
 
   return (
     <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <KakaoScript />
       <h3 className="text-base font-semibold text-[#191F28] mb-3">
         친구에게 공유하기
       </h3>
       <p className="text-sm text-[#8B95A1] mb-4">
-        사주분석 결과를 친구에게 공유해보세요.
+        친구에게 월간사주를 소개해보세요. 내 결과는 공개되지 않아요.
       </p>
       <div className="flex gap-2">
         <Button
