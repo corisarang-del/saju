@@ -1,3 +1,4 @@
+import { getStarBalance } from "@/lib/saju/star-balance";
 import SajuLayout from "@/components/saju/layout/SajuLayout";
 import MonthlyReportUnlockClient from "@/components/saju/reports/MonthlyReportUnlockClient";
 import { Link } from "@/i18n/routing";
@@ -62,12 +63,7 @@ export default async function ReportsPage() {
   let recentMessages: ChatMessageRow[] = [];
 
   if (user) {
-    const { data: stars } = await supabase
-      .from("user_stars")
-      .select("balance")
-      .eq("user_id", user.id)
-      .single();
-    freeQuotaRemaining = Math.max(0, Number(stars?.balance ?? 0));
+    freeQuotaRemaining = await getStarBalance(user.id);
 
     const monthStart = new Date();
     monthStart.setDate(1);

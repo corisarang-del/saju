@@ -1,4 +1,5 @@
 import { createClient } from '@/utils/supabase/server';
+import { getStarBalance } from '@/lib/saju/star-balance';
 import MobileLayoutWrapper from './MobileLayoutWrapper';
 import { CHARACTERS, type CharacterType } from '@/lib/saju/characters';
 
@@ -68,18 +69,7 @@ export default async function SajuLayout({ children, currentReading }: SajuLayou
     if (isAdmin) {
       totalCoins = 99999;
     } else {
-      // user_stars에서 잔액 조회
-      let { data: stars } = await supabase
-        .from('user_stars')
-        .select('balance')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!stars) {
-        await supabase.from('user_stars').insert({ user_id: user.id, balance: 3 });
-        stars = { balance: 3 };
-      }
-      totalCoins = stars.balance;
+      totalCoins = await getStarBalance(user.id);
     }
   }
 

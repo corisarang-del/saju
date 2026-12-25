@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { getStarBalance } from "@/lib/saju/star-balance";
 import { getChatMessages } from "@/services/saju/chat-actions";
 import { CHARACTERS, type CharacterType } from "@/lib/saju/characters";
 import SajuLayout from "@/components/saju/layout/SajuLayout";
@@ -38,17 +39,7 @@ export default async function ChatPage({ params, searchParams }: ChatPageProps) 
   if (isAdmin) {
     starBalance = 99999;
   } else {
-    let { data: stars } = await supabase
-      .from("user_stars")
-      .select("balance")
-      .eq("user_id", user.id)
-      .single();
-
-    if (!stars) {
-      await supabase.from("user_stars").insert({ user_id: user.id, balance: 3 });
-      stars = { balance: 3 };
-    }
-    starBalance = stars.balance;
+    starBalance = await getStarBalance(user.id);
   }
 
   // 새 대화 모드면 기존 reading 건너뛰고 바로 입력 폼
