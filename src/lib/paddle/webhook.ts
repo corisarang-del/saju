@@ -75,6 +75,19 @@ export type PaddleWebhookEventType =
   | 'subscription.canceled'
   | 'subscription.updated';
 
+/** 환불·결제 취소 분쟁 이벤트 (필요한 필드만) */
+export interface PaddleAdjustmentPayload {
+  event_type: 'adjustment.created' | 'adjustment.updated';
+  data: {
+    id: string;
+    action: string;
+    status: string;
+    type?: 'full' | 'partial';
+    transaction_id: string;
+    items?: Array<{ type: string }>;
+  };
+}
+
 /**
  * Paddle 웹훅 페이로드 (필요한 필드만)
  */

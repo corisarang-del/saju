@@ -1,9 +1,11 @@
 import {
   verifyWebhookSignature,
+  type PaddleAdjustmentPayload,
   type PaddleWebhookPayload,
 } from '@/lib/paddle/webhook';
 import { resolvePaddleCreditGrant } from '@/lib/paddle/credit-grant';
 import { resolvePaddleMembershipUpdate } from '@/lib/paddle/membership';
+import { resolvePaddleStarAdjustment } from '@/lib/paddle/star-adjustment';
 import { createAdminClient } from '@/utils/supabase/admin';
 
 export async function POST(request: Request) {
@@ -18,9 +20,38 @@ export async function POST(request: Request) {
   }
 
   // 2. 이벤트 파싱
-  const event: PaddleWebhookPayload = JSON.parse(rawBody);
+  const event: PaddleWebhookPayload | PaddleAdjustmentPayload = JSON.parse(rawBody);
 
   const supabase = createAdminClient();
+
+  if (event.event_type === 'adjustment.created' || event.event_type === 'adjustment.updated') {
+    const adjustment = resolvePaddleStarAdjustment(event);
+
+    if (adjustment.action === 'ignore') {
+      return new Response('ok', { status: 200 });
+    }
+    if (adjustment.action === 'review') {
+      console.warn('[Paddle Webhook] 부분 환불은 별을 자동 회수하지 않음. 관리자 확인 필요:', adjustment);
+      return new Response('ok', { status: 200 });
+    }
+
+    const { data, error } = await supabase.rpc('apply_paddle_star_adjustment', {
+      p_adjustment_id: adjustment.adjustmentId,
+      p_transaction_id: adjustment.transactionId,
+      p_restore: adjustment.action === 'restore',
+    });
+    const applied = Array.isArray(data) ? data[0] : data;
+
+    // 구매 이벤트보다 먼저 왔을 수 있다. 실패로 답하면 Paddle이 나중에 다시 보낸다.
+    if (error || !applied || applied.result === 'purchase_not_found') {
+      console.error('[Paddle Webhook] 환불 별 처리 실패:', { adjustment, error, applied });
+      return new Response('Adjustment not applied', { status: 503 });
+    }
+    if (applied.shortfall > 0) {
+      console.warn('[Paddle Webhook] 이미 쓴 별이 있어 일부만 회수함:', { adjustment, applied });
+    }
+    return new Response('ok', { status: 200 });
+  }
 
   if (
     event.event_type === 'subscription.activated'
@@ -45,6 +76,7 @@ export async function POST(request: Request) {
           current_period_start: membership.currentPeriodStart,
           current_period_end: membership.currentPeriodEnd,
           canceled_at: membership.canceledAt,
+          last_event_at: event.occurred_at,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'provider,subscription_id' },

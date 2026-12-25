@@ -4,7 +4,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { routing } from "@/i18n/routing";
 import { sendWelcomeEmail } from "@/services/email/actions";
 import { trackEvent } from "@/lib/analytics/track";
-import { processReferral } from "@/services/referral/actions";
+import { grantReferralReward } from "@/services/referral/reward";
 import { getReferralCodeFromHeaders } from "@/services/referral/cookie";
 import {
   buildAuthRedirectUrl,
@@ -100,9 +100,7 @@ export async function GET(request: Request) {
         // 레퍼럴 처리: 쿠키에서 레퍼럴 코드 확인 후 보상 지급
         const referralCode = getReferralCodeFromHeaders(cookieStore);
         if (referralCode) {
-          processReferral(referralCode).catch((err) =>
-            console.error("레퍼럴 처리 실패:", err)
-          );
+          await grantReferralReward(user.id, referralCode);
         }
 
         // users 테이블에 First Touch Attribution 저장

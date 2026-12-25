@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { getStarBalance } from "@/lib/saju/star-balance";
 import SajuLayout from "@/components/saju/layout/SajuLayout";
 import SajuReportClient from "@/components/saju/report/SajuReportClient";
 import { arePaymentsEnabled } from "@/lib/payments/feature-flag";
@@ -33,13 +34,7 @@ export default async function SajuReportPage() {
   }
 
   // 별 잔액 조회
-  const { data: stars } = await supabase
-    .from("user_stars")
-    .select("balance")
-    .eq("user_id", user.id)
-    .single();
-
-  const starBalance = stars?.balance ?? 0;
+  const starBalance = await getStarBalance(user.id);
 
   // 최근 사주 정보 (내 정보 사용하기 용)
   const { data: latestReading } = await supabase
