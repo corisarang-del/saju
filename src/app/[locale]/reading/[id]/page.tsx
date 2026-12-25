@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Link } from "@/i18n/routing";
 import { createClient } from "@/utils/supabase/server";
 import type { SajuReading } from "@/types/saju";
 import SajuNavbar from "@/components/saju/landing/SajuNavbar";
@@ -69,9 +70,14 @@ export default async function ReadingPage({ params }: PageProps) {
               분석 중 오류가 발생했습니다
             </h2>
             <p className="text-sm text-[#8B95A1] mb-6">
-              일시적인 문제일 수 있습니다. 다시 시도해주세요.
+              일시적인 문제일 수 있습니다. 새 리포트로 다시 시도해주세요.
             </p>
-            <PaymentSuccess readingId={reading.id} />
+            <Link
+              href="/saju-report"
+              className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-xl px-6 py-3 text-sm font-semibold"
+            >
+              새 리포트 만들기
+            </Link>
           </div>
         </main>
       );

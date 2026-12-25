@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { createAdminClient } from '@/utils/supabase/admin';
 import { analyzeSaju } from '@/lib/saju/calculator';
 import { generateCompatibility } from '@/lib/saju/ai/analyzer';
 import { safeJson } from '@/lib/http/safe-json';
@@ -77,8 +78,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 결제 상태와 분석 결과는 사용자 권한으로 바꿀 수 없어 서버 권한으로 저장한다.
+    const adminSupabase = createAdminClient();
+
     // status를 generating으로 변경
-    await supabase
+    await adminSupabase
       .from('saju_compatibilities')
       .update({ status: 'generating', updated_at: new Date().toISOString() })
       .eq('id', compatibilityId)
@@ -120,7 +124,7 @@ export async function POST(req: NextRequest) {
     });
 
     // DB 업데이트
-    const { error: updateError } = await supabase
+    const { error: updateError } = await adminSupabase
       .from('saju_compatibilities')
       .update({
         partner_four_pillars: partnerSaju.pillars.toObject(),
@@ -133,7 +137,7 @@ export async function POST(req: NextRequest) {
       .eq("user_id", user.id);
 
     if (updateError) {
-      await supabase
+      await adminSupabase
         .from('saju_compatibilities')
         .update({ status: 'failed', updated_at: new Date().toISOString() })
         .eq('id', compatibilityId)
@@ -152,8 +156,7 @@ export async function POST(req: NextRequest) {
     // 실패 시 status 복구
     if (compatibilityIdForFailure && userIdForFailure) {
       try {
-        const supabase = await createClient();
-        await supabase
+        await createAdminClient()
           .from('saju_compatibilities')
           .update({ status: 'failed', updated_at: new Date().toISOString() })
           .eq('id', compatibilityIdForFailure)

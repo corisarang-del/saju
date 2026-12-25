@@ -134,7 +134,7 @@ describe("release_gate_regression", () => {
     expect(route).toContain("let userIdForFailure");
     expect(route).toContain(".eq('status', 'paid')");
     expect(route).toContain("status: 409");
-    expect(route).toContain("status: 'failed'");
+    expect(route).toContain("refundFailedReport");
     expect(route).not.toContain("req.clone().json()");
   });
 });

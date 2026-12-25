@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { createAdminClient } from '@/utils/supabase/admin';
 import {
   isClientAllowedReadingStatus,
   isPrivilegedReadingStatus,
@@ -28,11 +29,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid status transition' }, { status: 400 });
   }
 
-  const { data: updatedReading, error } = await supabase
+  // status는 사용자 권한으로 바꿀 수 없어 서버 권한으로 저장한다. 결제한 리포트는 건드리지 않는다.
+  const { data: updatedReading, error } = await createAdminClient()
     .from('saju_readings')
     .update({ status: status, updated_at: new Date().toISOString() })
     .eq('id', readingId)
     .eq('user_id', user.id)
+    .in('status', ['pending', 'preview', 'failed'])
     .select('id')
     .maybeSingle();
 

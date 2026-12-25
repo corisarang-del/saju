@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { createAdminClient } from '@/utils/supabase/admin';
+import { isPrivilegedReadingStatus } from '@/lib/saju/reading-status-policy';
 import { analyzeSaju } from '@/lib/saju/calculator';
 import { generatePreview } from '@/lib/saju/ai/analyzer';
 import { safeJson } from '@/lib/http/safe-json';
@@ -45,6 +47,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 결제한 리포트의 상태를 미리보기로 되돌리지 않는다.
+    if (isPrivilegedReadingStatus(reading.status)) {
+      return NextResponse.json(
+        { error: 'Report already paid' },
+        { status: 409 },
+      );
+    }
+
     // 만세력 계산
     const { pillars, elements } = analyzeSaju({
       year: reading.birth_year,
@@ -64,7 +74,7 @@ export async function POST(req: NextRequest) {
     });
 
     // DB 업데이트
-    const { error: updateError } = await supabase
+    const { error: updateError } = await createAdminClient()
       .from('saju_readings')
       .update({
         four_pillars: pillars.toObject(),
@@ -74,7 +84,8 @@ export async function POST(req: NextRequest) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', readingId)
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .in('status', ['pending', 'preview', 'failed']);
 
     if (updateError) {
       return NextResponse.json(

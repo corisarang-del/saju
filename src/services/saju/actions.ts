@@ -8,7 +8,6 @@ import type {
   SajuInputForm,
   SajuCompatibility,
   CompatibilityInputForm,
-  ReadingStatus,
 } from "@/types/saju";
 
 // --- Zod Schemas ---
@@ -213,96 +212,6 @@ export async function getReading(
     .select("*")
     .eq("id", id)
     .eq("user_id", user.id)
-    .single();
-
-  return {
-    data: data as SajuReading | null,
-    error: error?.message ?? null,
-  };
-}
-
-/**
- * 사주 분석 레코드의 상태를 업데이트합니다.
- * 추가 데이터(preview_summary, full_analysis, paddle_transaction_id, pdf_url 등)도 함께 업데이트 가능합니다.
- */
-export async function updateReadingStatus(
-  id: string,
-  status: ReadingStatus,
-  data?: Partial<
-    Pick<
-      SajuReading,
-      | "preview_summary"
-      | "full_analysis"
-      | "paddle_transaction_id"
-      | "pdf_url"
-    >
-  >
-): Promise<{ data: SajuReading | null; error: string | null }> {
-  const parsed = z.string().uuid().safeParse(id);
-  if (!parsed.success) {
-    return { data: null, error: "Invalid reading ID" };
-  }
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { data: null, error: "로그인이 필요합니다." };
-  }
-
-  const { data: updated, error } = await supabase
-    .from("saju_readings")
-    .update({
-      status,
-      ...data,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .select("*")
-    .single();
-
-  return {
-    data: updated as SajuReading | null,
-    error: error?.message ?? null,
-  };
-}
-
-/**
- * 사주 분석 레코드에 user_id를 연결합니다. (결제 + 로그인 후 호출)
- */
-export async function linkReadingToUser(
-  readingId: string,
-  userId: string
-): Promise<{ data: SajuReading | null; error: string | null }> {
-  const parsedId = z.string().uuid().safeParse(readingId);
-  const parsedUserId = z.string().uuid().safeParse(userId);
-  if (!parsedId.success || !parsedUserId.success) {
-    return { data: null, error: "Invalid ID" };
-  }
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user || user.id !== userId) {
-    return { data: null, error: "권한이 없습니다." };
-  }
-
-  const { data, error } = await supabase
-    .from("saju_readings")
-    .update({
-      user_id: userId,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", readingId)
-    .eq("user_id", user.id)
-    .select("*")
     .single();
 
   return {
